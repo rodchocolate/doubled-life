@@ -1,0 +1,8 @@
+<FilesMatch "^(config\.php|totp\.php)$">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteRule ^([a-zA-Z0-9_-]+)/sketch/?$ sketch.php?pad=$1 [L,QSA]
+RewriteRule ^([a-zA-Z0-9_-]+)/img/([a-zA-Z0-9_.-]+)$ img.php?pad=$1&f=$2 [L,QSA]
+RewriteRule ^([a-zA-Z0-9_-]+)/?$ index.php?pad=$1 [L,QSA]

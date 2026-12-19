@@ -16,10 +16,20 @@ jobs:
         env:
           PASS_SHA256: ${{ secrets.DOUBLED_PASS_SHA256 }}
           POLL_TOKEN: ${{ secrets.DOUBLED_POLL_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NOTES_PADS_JSON: ${{ secrets.NOTES_PADS_JSON }}
         run: |
           cat > config.php <<EOF
           <?php return ['pass_sha256' => '$PASS_SHA256', 'email' => 'jasonjenkins1981@gmail.com', 'poll_token' => '$POLL_TOKEN'];
           EOF
+          python3 - <<'PY'
+          import json, os
+          pads = json.loads(os.environ.get("NOTES_PADS_JSON") or "{}")
+          gkey = os.environ.get("GEMINI_API_KEY") or ""
+          php = "<?php return ['gemini_api_key' => " + json.dumps(gkey) + ", 'pads' => json_decode(" + json.dumps(json.dumps(pads)) + ", true)];\n"
+          with open("n/config.php", "w") as f:
+              f.write(php)
+          PY
       - name: Deploy via lftp
         env:
           FTP_HOST: ${{ secrets.GODADDY_SFTP_HOST }}
