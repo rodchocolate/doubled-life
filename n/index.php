@@ -104,15 +104,21 @@ h1 { font-size: 28px; font-weight: 400; letter-spacing: 0.03em; }
 .ctext { font-family: var(--sans); font-size: 13.5px; white-space: pre-wrap; }
 .del { align-self: flex-end; font-family: var(--mono); font-size: 11px; opacity: 0.6; background: none; border: none; color: inherit; cursor: pointer; }
 .del:hover { opacity: 1; }
-.gate { min-height: 82vh; display: grid; place-items: center; }
-.gbox { width: 100%; max-width: 300px; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; }
+.gate { min-height: 82vh; display: grid; place-items: center; padding: 20px 14px; }
+.gwrap { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px; }
+.gbox { width: 100%; padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; }
 .gbox input { width: 100%; padding: 10px; font-family: var(--mono); font-size: 22px; letter-spacing: 0.25em; text-align: center; }
 .gbox button { padding: 10px; cursor: pointer; font: inherit; }
 .err { font-family: var(--mono); font-size: 12px; }
+.setup { width: 100%; padding: 16px 18px; font-family: var(--sans); font-size: 13px; line-height: 1.5; }
+.setup h2 { font-family: var(--serif); font-size: 16px; margin-bottom: 8px; }
+.setup h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 4px; opacity: 0.85; }
+.setup ol { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.setup code { font-family: var(--mono); font-size: 12px; padding: 1px 4px; background: rgba(0,0,0,0.14); }
 
 html[data-theme="kansei-light"] body { background: #9788bf; color: #18111f; font-family: var(--serif); }
 html[data-theme="kansei-light"] header { border-bottom: 1.5px solid #493657; }
-html[data-theme="kansei-light"] .card, html[data-theme="kansei-light"] .gbox { background: #9aa1c1; border: 1px solid rgba(73,54,87,0.45); border-top: 2.5px solid #493657; }
+html[data-theme="kansei-light"] .card, html[data-theme="kansei-light"] .gbox, html[data-theme="kansei-light"] .setup { background: #9aa1c1; border: 1px solid rgba(73,54,87,0.45); border-top: 2.5px solid #493657; }
 html[data-theme="kansei-light"] .tbtn.active, html[data-theme="kansei-light"] .gbox button { background: #493657; color: #f6f4fa; border-color: #493657; }
 
 html[data-theme="kansei-dark"] body { background: #493657; color: #f5f2fa; font-family: var(--serif); }
@@ -134,17 +140,36 @@ html[data-theme="nion-light"] .tbtn.active, html[data-theme="nion-light"] .gbox 
 <body>
 <?php if (!$authed): ?>
   <div class="gate">
-    <div class="gbox">
-      <h1>Notes</h1>
-      <?php if ($locked): ?>
-        <div class="err">locked</div>
-      <?php else: ?>
-        <form method="post" autocomplete="off">
-          <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" autofocus required>
-          <button type="submit">Enter</button>
-        </form>
-      <?php endif; ?>
-      <?php if ($err): ?><div class="err"><?= htmlspecialchars($err) ?></div><?php endif; ?>
+    <div class="gwrap">
+      <div class="gbox">
+        <h1>Notes</h1>
+        <?php if ($locked): ?>
+          <div class="err">locked</div>
+        <?php else: ?>
+          <form method="post" autocomplete="off">
+            <input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" autofocus required>
+            <button type="submit">Enter</button>
+          </form>
+        <?php endif; ?>
+        <?php if ($err): ?><div class="err"><?= htmlspecialchars($err) ?></div><?php endif; ?>
+      </div>
+      <section class="setup">
+        <h2>Wi-Fi Setup</h2>
+        <p><strong>2.4 GHz Wi-Fi only</strong> (5 GHz-only networks will not appear).</p>
+        <h3>Connect Pad</h3>
+        <ol>
+          <li>Tap <code>WIFI</code> (top right on the pad) and wait ~3s for scan.</li>
+          <li>On your phone or laptop, join Wi-Fi <code>NotesPad-Setup</code> (no password).</li>
+          <li>Open <code>http://192.168.4.1</code> in your browser.</li>
+          <li>Tap your 2.4 GHz network, enter its password, and tap <strong>Save &amp; Reboot</strong>.</li>
+          <li>Once connected, tap <code>URL/KEY</code> on the pad for your 6-digit code above.</li>
+        </ol>
+        <h3>iPhone Personal Hotspot</h3>
+        <ol>
+          <li>Open <strong>Settings &rarr; Personal Hotspot</strong> and turn <strong>Maximize Compatibility</strong> ON (enables 2.4 GHz).</li>
+          <li>Keep the Personal Hotspot screen open while tapping <code>WIFI</code> on the pad and saving your credentials.</li>
+        </ol>
+      </section>
     </div>
   </div>
 <?php else: ?>
