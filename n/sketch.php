@@ -15,6 +15,25 @@ if (!hash_equals($pconf['write_token'] ?? '', $tok)) {
     http_response_code(403); echo json_encode(['ok' => false, 'error' => 'forbidden']); exit;
 }
 
+$state_root = dirname(__DIR__, 2) . '/doubled_notes_state/' . $pad;
+$notes_file = $state_root . '/notes.json';
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'POST') === 'GET') {
+    $limit = max(1, min(30, intval($_GET['limit'] ?? 15)));
+    $notes = is_file($notes_file) ? (json_decode(file_get_contents($notes_file), true) ?: []) : [];
+    $out = [];
+    foreach (array_slice($notes, 0, $limit) as $n) {
+        $out[] = [
+            'id' => strval($n['id'] ?? ''),
+            'date' => strval($n['date'] ?? ''),
+            'title' => strval($n['title'] ?? ''),
+            'transcript' => strval($n['transcript'] ?? ''),
+        ];
+    }
+    echo json_encode(['ok' => true, 'notes' => $out]);
+    exit;
+}
+
 $raw = file_get_contents('php://input');
 if (!$raw || strlen($raw) > 65536) {
     http_response_code(400); echo json_encode(['ok' => false, 'error' => 'bad payload']); exit;
