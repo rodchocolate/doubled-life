@@ -169,6 +169,7 @@ html[data-theme="nion-light"] .tbtn.active, html[data-theme="nion-light"] .gbox 
           <li>Open <strong>Settings &rarr; Personal Hotspot</strong> and turn <strong>Maximize Compatibility</strong> ON (enables 2.4 GHz).</li>
           <li>Keep the Personal Hotspot screen open while tapping <code>WIFI</code> on the pad and saving your credentials.</li>
         </ol>
+        <p style="margin-top:12px"><a href="/n/guide">Full Setup &amp; Customization Guide &rarr;</a></p>
       </section>
     </div>
   </div>
@@ -177,6 +178,7 @@ html[data-theme="nion-light"] .tbtn.active, html[data-theme="nion-light"] .gbox 
     <header>
       <h1>Notes</h1>
       <div class="tbar">
+        <a class="tbtn" href="/n/guide" style="text-decoration:none">Guide</a>
         <button class="tbtn active" data-t="kansei-light">Kansei Light</button>
         <button class="tbtn" data-t="kansei-dark">Kansei Dark</button>
         <button class="tbtn" data-t="nion">Nion Dark</button>
