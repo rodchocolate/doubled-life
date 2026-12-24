@@ -248,6 +248,55 @@ html[data-theme="nion"] .shelf-hdr { color: #8b95b0; border-bottom: 1px solid rg
 html[data-theme="nion"] .tile { background: #161822; border: 1px solid rgba(255,255,255,0.12); border-top: 2.5px solid var(--ac, #39f0ff); border-radius: 6px; }
 html[data-theme="nion"] .tile-icon { border: 1px solid var(--ac, #39f0ff); color: var(--ac, #39f0ff); }
 html[data-theme="nion"] .footer-bar { border-top: 1px solid rgba(255,255,255,0.12); }
+
+/* Help Overlay */
+.help-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(12, 10, 18, 0.94);
+  color: #f5f2fa;
+  overflow-y: auto;
+  padding: 20px 18px 40px;
+  font-family: var(--sans);
+}
+.help-overlay.open { display: block; }
+.help-card {
+  max-width: 680px;
+  margin: 0 auto;
+  border: 1.5px solid var(--amethyst-smoke);
+  background: #241a2c;
+  padding: 20px 18px;
+}
+.help-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(154,161,193,0.35);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+.help-top h2 { font-family: var(--serif); font-size: 22px; font-weight: 400; }
+.help-close {
+  padding: 6px 14px;
+  background: var(--amethyst-smoke);
+  color: #18111f;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.help-sec { margin-bottom: 14px; }
+.help-sec h3 {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ash-grey);
+  margin-bottom: 5px;
+}
+.help-sec p, .help-sec li { font-size: 13.5px; line-height: 1.5; color: #e8e3f2; }
+.help-sec ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 </style>
 </head>
 <body>
@@ -281,6 +330,41 @@ html[data-theme="nion"] .footer-bar { border-top: 1px solid rgba(255,255,255,0.1
     <span>D-pad / Stick: browse &middot; A: open &middot; L1/R1: shelf</span>
     <span>doubled.life/n/<?= htmlspecialchars($hub, ENT_QUOTES) ?></span>
   </footer>
+</div>
+
+<div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true">
+  <div class="help-card">
+    <div class="help-top">
+      <h2>Quick Guide</h2>
+      <button class="help-close" id="helpClose">CLOSE (B)</button>
+    </div>
+    <div class="help-sec">
+      <h3>Controls</h3>
+      <ul>
+        <li><strong>D-pad or Left Stick:</strong> Scroll shelves left/right and jump up/down.</li>
+        <li><strong>A button (or tap):</strong> Open any app, game system, video, or music player.</li>
+        <li><strong>L1 / R1:</strong> Quick-jump between shelves.</li>
+        <li><strong>Bottom Keyboard (HeliBoard):</strong> Tap any text box to bring up the full-width bottom keyboard.</li>
+      </ul>
+    </div>
+    <div class="help-sec">
+      <h3>What's Included</h3>
+      <ul>
+        <li><strong>Games:</strong> Dual-screen Nintendo DS (DraStic), Classic Systems (RetroArch), PlayStation (DuckStation), N64, PSP, Dreamcast, 3DS, and web games on Doubled Life.</li>
+        <li><strong>Video:</strong> Ad-free YouTube (Tubular) with background audio, plus preloaded 720p videos on microSD.</li>
+        <li><strong>Music:</strong> Offline microSD music library (Auxio) + Spotify streaming.</li>
+        <li><strong>Tools &amp; Notes:</strong> Dual-screen browser (Magni — page on top, controls on bottom) and stylus Notepad.</li>
+      </ul>
+    </div>
+    <div class="help-sec">
+      <h3>Storage &amp; Updates</h3>
+      <ul>
+        <li><strong>32 GB Internal + microSD:</strong> All apps live on internal memory; your microSD card holds offline music, videos, and game ROMs (up to 2 TB).</li>
+        <li><strong>Automatic Hub Updates:</strong> New links, web apps, and layout improvements appear automatically over Wi-Fi whenever you open Doubled Hub — no cables needed.</li>
+        <li><strong>Access on Another Device:</strong> Visit <code>doubled.life/n/<?= htmlspecialchars($hub, ENT_QUOTES) ?></code> on a phone or computer and enter the 4-digit <strong>CODE</strong> shown in the top bar.</li>
+      </ul>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -335,11 +419,27 @@ const SHELVES = [
         { icon: 'TS',  name: 'Tailscale',  ac: '#8ceeff', pill: 'VPN',       pkg: 'com.tailscale.ipn',                    url: 'https://login.tailscale.com/' },
       ] : []),
       { icon: 'FD',  name: 'F-Droid',      ac: '#7dff6b', pill: 'APPS',      pkg: 'org.fdroid.fdroid',                    url: 'https://f-droid.org/' },
+      { icon: '?',   name: 'Help & Guide', ac: '#ffd23f', pill: 'GUIDE',     action: 'help',                                 url: '#help' },
     ],
   },
 ];
 
+function openHelp() {
+  const ov = document.getElementById('helpOverlay');
+  if (ov) ov.classList.add('open');
+}
+function closeHelp() {
+  const ov = document.getElementById('helpOverlay');
+  if (ov) ov.classList.remove('open');
+}
+document.getElementById('helpClose')?.addEventListener('click', closeHelp);
+
 function launchTile(it, ev) {
+  if (it.action === 'help') {
+    if (ev) ev.preventDefault();
+    openHelp();
+    return;
+  }
   if (window.DoubledHub && it.pkg) {
     if (ev) ev.preventDefault();
     if (window.DoubledHub.launch(it.pkg)) return;
@@ -383,7 +483,7 @@ function render() {
   root.querySelectorAll('.tile').forEach(a => {
     a.addEventListener('click', ev => {
       const it = SHELVES[+a.dataset.si].items[+a.dataset.ci];
-      if (window.DoubledHub && it.pkg) launchTile(it, ev);
+      if (it.action === 'help' || (window.DoubledHub && it.pkg)) launchTile(it, ev);
     });
   });
 }
@@ -435,6 +535,7 @@ function activateFocused() {
   if (el) el.click();
 }
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeHelp(); return; }
   if (e.key === 'ArrowRight') { e.preventDefault(); moveNav(1, 0); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); moveNav(-1, 0); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); moveNav(0, 1); }
@@ -472,6 +573,7 @@ function pollGamepad() {
     const right = (gp.buttons[15] && gp.buttons[15].pressed) || ax0 > 0.45;
     if (left) dir = 'L'; else if (right) dir = 'R'; else if (up) dir = 'U'; else if (down) dir = 'D';
     if (gp.buttons[0] && gp.buttons[0].pressed) aDown = true;
+    if (gp.buttons[1] && gp.buttons[1].pressed) closeHelp();
     if (gp.buttons[4] && gp.buttons[4].pressed) l1Down = true;
     if (gp.buttons[5] && gp.buttons[5].pressed) r1Down = true;
   }
