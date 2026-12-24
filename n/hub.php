@@ -413,7 +413,7 @@ const SHELVES = [
     name: 'Tools & Notes',
     items: [
       { icon: 'WEB', name: 'Browser',      ac: '#39f0ff', pill: 'MAGNI',     pkg: 'com.magni.browser',                    url: 'https://duckduckgo.com/' },
-      { icon: 'PAD', name: 'Notepad',      ac: '#9788bf', pill: 'STYLUS',    url: 'https://doubled.life/n/pad2' },
+      { icon: 'PAD', name: 'Notepad',      ac: '#9788bf', pill: 'STYLUS',    url: IS_PERSONAL ? 'https://doubled.life/n/pad2' : `/n/${HUB_ID}/pad` },
       { icon: 'KBD', name: 'Keyboard',     ac: '#a4b6a8', pill: 'HELIBOARD', pkg: 'helium314.keyboard',                   url: 'https://f-droid.org/' },
       ...(IS_PERSONAL ? [
         { icon: 'TS',  name: 'Tailscale',  ac: '#8ceeff', pill: 'VPN',       pkg: 'com.tailscale.ipn',                    url: 'https://login.tailscale.com/' },
