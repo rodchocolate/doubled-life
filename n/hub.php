@@ -6,27 +6,29 @@ if ($hub === '') $hub = 'hub1';
 $hubNum = preg_replace('/^hub/i', '', $hub);
 $hubLabel = $hubNum !== '' ? "Hub {$hubNum}" : 'Hub';
 
-// Deterministic 4-digit pairing code per hub (rotates every 15 min for cross-device unlock,
+// Deterministic 4-digit pairing code per hub (rotates every 2 hours for cross-device unlock,
 // plus a stable per-hub 4-digit PIN derived from hub name so the RG DS can unlock once and stay unlocked).
 $salt = 'doubled-hub-v1';
 $stablePin = str_pad((string)(abs(crc32("{$salt}:{$hub}")) % 9000 + 1000), 4, '0', STR_PAD_LEFT);
-$step = intdiv(time(), 900);
+$step = intdiv(time(), 7200);
 $pairCode = str_pad((string)(abs(crc32("{$salt}:{$hub}:{$step}")) % 9000 + 1000), 4, '0', STR_PAD_LEFT);
 $prevPairCode = str_pad((string)(abs(crc32("{$salt}:{$hub}:" . ($step - 1))) % 9000 + 1000), 4, '0', STR_PAD_LEFT);
+$isPersonalHub = ($hub === 'hub1');
 
 // Check unlock via cookie or POST
 $cookieName = "dl_hub_{$hub}";
-$unlocked = (isset($_COOKIE[$cookieName]) && $_COOKIE[$cookieName] === hash('sha256', "{$salt}:ok:{$hub}"));
+$cookieVal = hash('sha256', "{$salt}:ok:{$hub}");
+$unlocked = (isset($_COOKIE[$cookieName]) && $_COOKIE[$cookieName] === $cookieVal);
 $lockErr = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['code'])) {
     $entered = preg_replace('/\D+/', '', (string)$_POST['code']);
     if ($entered === $stablePin || $entered === $pairCode || $entered === $prevPairCode) {
-        setcookie($cookieName, hash('sha256', "{$salt}:ok:{$hub}"), [
+        setcookie($cookieName, $cookieVal, [
             'expires' => time() + 86400 * 365,
-            'path' => "/n/{$hub}/",
+            'path' => '/n/',
             'secure' => true,
-            'httponly' => true,
+            'httponly' => false,
             'samesite' => 'Lax',
         ]);
         header("Location: /n/{$hub}/");
@@ -38,11 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['code'])) {
 
 // Allow first-time provisioning on the RG DS itself via ?setup=1 (sets cookie & redirects cleanly)
 if (!$unlocked && isset($_GET['setup']) && $_GET['setup'] === '1') {
-    setcookie($cookieName, hash('sha256', "{$salt}:ok:{$hub}"), [
+    setcookie($cookieName, $cookieVal, [
         'expires' => time() + 86400 * 365,
-        'path' => "/n/{$hub}/",
+        'path' => '/n/',
         'secure' => true,
-        'httponly' => true,
+        'httponly' => false,
         'samesite' => 'Lax',
     ]);
     header("Location: /n/{$hub}/");
@@ -284,6 +286,7 @@ html[data-theme="nion"] .footer-bar { border-top: 1px solid rgba(255,255,255,0.1
 <script>
 const IS_ANDROID = /Android/i.test(navigator.userAgent || '');
 const HUB_ID = <?= json_encode($hub) ?>;
+const IS_PERSONAL = <?= $isPersonalHub ? 'true' : 'false' ?>;
 
 const SHELVES = [
   {
@@ -303,18 +306,22 @@ const SHELVES = [
     name: 'Video',
     items: [
       { icon: 'YT',  name: 'YouTube',      ac: '#ff4f4f', pill: 'TUBULAR',   pkg: 'org.polymorphicshade.tubular',         url: 'https://m.youtube.com/' },
-      { icon: 'VID', name: 'Music Videos', ac: '#ff8a3d', pill: 'SF2',       url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/sf2' },
-      { icon: 'SKI', name: 'Ski Films',    ac: '#8ceeff', pill: 'NA',        url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/ski' },
-      { icon: 'TV',  name: 'Endless TV',   ac: '#ff4fd8', pill: 'LIVE',      url: 'https://jasons-mac-studio.tail95f902.ts.net:8443/tv?ch=5' },
+      ...(IS_PERSONAL ? [
+        { icon: 'VID', name: 'Music Videos', ac: '#ff8a3d', pill: 'SF2',     url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/sf2' },
+        { icon: 'SKI', name: 'Ski Films',    ac: '#8ceeff', pill: 'NA',      url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/ski' },
+        { icon: 'TV',  name: 'Endless TV',   ac: '#ff4fd8', pill: 'LIVE',    url: 'https://jasons-mac-studio.tail95f902.ts.net:8443/tv?ch=5' },
+      ] : []),
     ],
   },
   {
     name: 'Music',
     items: [
       { icon: 'SD',  name: 'Local Music',  ac: '#52eb96', pill: 'AUXIO',     pkg: 'org.oxycblt.auxio',                    url: 'https://melodiclabs.com/' },
-      { icon: 'MUS', name: 'Crate',        ac: '#39f0ff', pill: 'SOTN',      url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/castlevania' },
-      { icon: 'ND',  name: 'Navidrome',    ac: '#7dff6b', pill: 'TEMPO',     pkg: 'com.cappielloantonio.tempo',           url: 'http://jasons-mac-studio.tail95f902.ts.net:4533' },
-      { icon: 'RAD', name: 'Barrington',   ac: '#ffd23f', pill: 'RADIO',     url: 'https://jasons-mac-studio.tail95f902.ts.net:8443/radio' },
+      ...(IS_PERSONAL ? [
+        { icon: 'MUS', name: 'Crate',        ac: '#39f0ff', pill: 'SOTN',    url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/castlevania' },
+        { icon: 'ND',  name: 'Navidrome',    ac: '#7dff6b', pill: 'TEMPO',   pkg: 'com.cappielloantonio.tempo',           url: 'http://jasons-mac-studio.tail95f902.ts.net:4533' },
+        { icon: 'RAD', name: 'Barrington',   ac: '#ffd23f', pill: 'RADIO',   url: 'https://jasons-mac-studio.tail95f902.ts.net:8443/radio' },
+      ] : []),
       { icon: 'SPT', name: 'Spotify',      ac: '#1db954', pill: 'STREAM',    pkg: 'com.spotify.music',                    url: 'https://open.spotify.com/' },
     ],
   },
@@ -324,7 +331,9 @@ const SHELVES = [
       { icon: 'WEB', name: 'Browser',      ac: '#39f0ff', pill: 'MAGNI',     pkg: 'com.magni.browser',                    url: 'https://duckduckgo.com/' },
       { icon: 'PAD', name: 'Notepad',      ac: '#9788bf', pill: 'STYLUS',    url: 'https://doubled.life/n/pad2' },
       { icon: 'KBD', name: 'Keyboard',     ac: '#a4b6a8', pill: 'HELIBOARD', pkg: 'helium314.keyboard',                   url: 'https://f-droid.org/' },
-      { icon: 'TS',  name: 'Tailscale',    ac: '#8ceeff', pill: 'VPN',       pkg: 'com.tailscale.ipn',                    url: 'https://login.tailscale.com/' },
+      ...(IS_PERSONAL ? [
+        { icon: 'TS',  name: 'Tailscale',  ac: '#8ceeff', pill: 'VPN',       pkg: 'com.tailscale.ipn',                    url: 'https://login.tailscale.com/' },
+      ] : []),
       { icon: 'FD',  name: 'F-Droid',      ac: '#7dff6b', pill: 'APPS',      pkg: 'org.fdroid.fdroid',                    url: 'https://f-droid.org/' },
     ],
   },
@@ -333,7 +342,7 @@ const SHELVES = [
 function makeHref(it) {
   if (IS_ANDROID && it.pkg) {
     const fb = encodeURIComponent(it.url);
-    return `intent://#Intent;package=${it.pkg};S.browser_fallback_url=${fb};end`;
+    return `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${it.pkg};S.browser_fallback_url=${fb};end`;
   }
   return it.url;
 }
