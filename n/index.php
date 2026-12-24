@@ -28,6 +28,39 @@ if (($_SESSION['auth_pad'] ?? '') === $pad && (time() - ($_SESSION['auth_at'] ??
     session_unset();
 }
 
+// Allow seamless unlock when opened from an already-unlocked Doubled Hub (hub1, hub2, ...)
+// AND accept the same 4-digit Hub pairing code on the lock screen for cross-device access.
+$hubSalt = 'doubled-hub-v1';
+$hubUnlocked = false;
+foreach ($_COOKIE as $ck => $cv) {
+    if (preg_match('/^dl_hub_(hub[0-9]+)$/', $ck, $hm)) {
+        if (hash_equals(hash('sha256', "{$hubSalt}:ok:{$hm[1]}"), (string)$cv)) {
+            $hubUnlocked = true;
+            break;
+        }
+    }
+}
+if ($hubUnlocked && ($_SESSION['auth_pad'] ?? '') !== $pad) {
+    $_SESSION['auth_pad'] = $pad;
+    $_SESSION['auth_at'] = time();
+}
+
+function notes_hub_code_verify(string $input, string $salt): bool {
+    $clean = preg_replace('/\D+/', '', $input);
+    if (strlen($clean) !== 4) return false;
+    $step = intdiv(time(), 7200);
+    for ($n = 1; $n <= 20; $n++) {
+        $h = "hub{$n}";
+        $stable = str_pad((string)(abs(crc32("{$salt}:{$h}")) % 9000 + 1000), 4, '0', STR_PAD_LEFT);
+        $cur = str_pad((string)(abs(crc32("{$salt}:{$h}:{$step}")) % 9000 + 1000), 4, '0', STR_PAD_LEFT);
+        $prev = str_pad((string)(abs(crc32("{$salt}:{$h}:" . ($step - 1))) % 9000 + 1000), 4, '0', STR_PAD_LEFT);
+        if (hash_equals($stable, $clean) || hash_equals($cur, $clean) || hash_equals($prev, $clean)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 $rl_file = $state_root . '/rl_' . md5($ip) . '.json';
 $rl = is_file($rl_file) ? (json_decode(file_get_contents($rl_file), true) ?: ['fails' => 0, 'until' => 0]) : ['fails' => 0, 'until' => 0];
@@ -36,7 +69,7 @@ $err = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['code']) && !$locked) {
-        if (notes_totp_verify($pconf['totp_secret'], $_POST['code'])) {
+        if (notes_totp_verify($pconf['totp_secret'], $_POST['code']) || notes_hub_code_verify((string)$_POST['code'], $hubSalt)) {
             $_SESSION['auth_pad'] = $pad;
             $_SESSION['auth_at'] = time();
             file_put_contents($rl_file, json_encode(['fails' => 0, 'until' => 0]), LOCK_EX);
