@@ -389,6 +389,7 @@ const SHELVES = [
   {
     name: 'Video',
     items: [
+      { icon: 'MOV', name: 'Local Movies', ac: '#ffd23f', pill: 'OFFLINE',   pkgs: ['org.videolan.vlc', 'com.android.gallery3d', 'com.google.android.apps.nbu.files', 'com.google.android.documentsui', 'com.android.documentsui'], url: '#' },
       { icon: 'YT',  name: 'YouTube',      ac: '#ff4f4f', pill: 'TUBULAR',   pkg: 'org.polymorphicshade.tubular',         url: 'https://m.youtube.com/' },
       ...(IS_PERSONAL ? [
         { icon: 'VID', name: 'Music Videos', ac: '#ff8a3d', pill: 'SF2',     url: 'http://jasons-mac-studio.tail95f902.ts.net:8796/sf2' },
@@ -440,6 +441,12 @@ function launchTile(it, ev) {
     openHelp();
     return;
   }
+  if (window.DoubledHub && Array.isArray(it.pkgs)) {
+    if (ev) ev.preventDefault();
+    for (const p of it.pkgs) {
+      if (window.DoubledHub.launch(p)) return;
+    }
+  }
   if (window.DoubledHub && it.pkg) {
     if (ev) ev.preventDefault();
     if (window.DoubledHub.launch(it.pkg)) return;
@@ -451,7 +458,7 @@ function launchTile(it, ev) {
 }
 
 function makeHref(it) {
-  if (window.DoubledHub && it.pkg) return '#';
+  if (window.DoubledHub && (it.pkg || it.pkgs)) return '#';
   if (IS_ANDROID && it.pkg) {
     const fb = encodeURIComponent(it.url);
     return `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${it.pkg};S.browser_fallback_url=${fb};end`;
@@ -483,7 +490,7 @@ function render() {
   root.querySelectorAll('.tile').forEach(a => {
     a.addEventListener('click', ev => {
       const it = SHELVES[+a.dataset.si].items[+a.dataset.ci];
-      if (it.action === 'help' || (window.DoubledHub && it.pkg)) launchTile(it, ev);
+      if (it.action === 'help' || (window.DoubledHub && (it.pkg || it.pkgs))) launchTile(it, ev);
     });
   });
 }
