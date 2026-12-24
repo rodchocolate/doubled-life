@@ -339,7 +339,19 @@ const SHELVES = [
   },
 ];
 
+function launchTile(it, ev) {
+  if (window.DoubledHub && it.pkg) {
+    if (ev) ev.preventDefault();
+    if (window.DoubledHub.launch(it.pkg)) return;
+  }
+  if (it.url && it.url !== '#') {
+    if (ev) ev.preventDefault();
+    window.location.href = it.url;
+  }
+}
+
 function makeHref(it) {
+  if (window.DoubledHub && it.pkg) return '#';
   if (IS_ANDROID && it.pkg) {
     const fb = encodeURIComponent(it.url);
     return `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${it.pkg};S.browser_fallback_url=${fb};end`;
@@ -349,14 +361,14 @@ function makeHref(it) {
 
 function render() {
   const root = document.getElementById('shelves');
-  root.innerHTML = SHELVES.map(sh => `
+  root.innerHTML = SHELVES.map((sh, si) => `
     <section class="shelf">
       <div class="shelf-hdr"><span>${sh.name}</span></div>
       <div class="tile-grid">
-        ${sh.items.map(it => {
+        ${sh.items.map((it, ci) => {
           const href = makeHref(it);
           return `
-            <a class="tile" href="${href}" style="--ac:${it.ac}">
+            <a class="tile" href="${href}" data-si="${si}" data-ci="${ci}" style="--ac:${it.ac}">
               <div class="tile-top">
                 <span class="tile-icon">${it.icon}</span>
                 <span class="tile-pill">${it.pill}</span>
@@ -368,6 +380,12 @@ function render() {
       </div>
     </section>
   `).join('');
+  root.querySelectorAll('.tile').forEach(a => {
+    a.addEventListener('click', ev => {
+      const it = SHELVES[+a.dataset.si].items[+a.dataset.ci];
+      if (window.DoubledHub && it.pkg) launchTile(it, ev);
+    });
+  });
 }
 
 const VALID = new Set(['kansei-dark', 'kansei-light', 'nion']);
